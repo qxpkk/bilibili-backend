@@ -1,0 +1,96 @@
+server:
+  port: 8080
+  tomcat:
+    connection-timeout: 600000      # 10分钟
+    keep-alive-timeout: 600000      # 10分钟
+    max-http-form-post-size: 500MB
+bilibili:
+  jwt:
+    # 密钥只从环境变量注入，仓库内不保存任何默认值
+    secret: ${JWT_SECRET}
+    expire-hours: 60
+
+# 安全约定：仓库中不保存真实的 OSS 端点、桶名和密钥。
+# 全部由终端/部署环境注入；缺任一必填项时应用会启动失败，避免误用默认桶。
+oss:
+  endpoint: ${OSS_ENDPOINT}
+  access-key-id: ${OSS_ACCESS_KEY_ID}
+  access-key-secret: ${OSS_ACCESS_KEY_SECRET}
+  bucket-name: ${OSS_BUCKET_NAME}
+  # 可选：绑定的自定义域名/CDN；留空时按 https://{bucket}.{endpoint} 拼接
+  domain: ${OSS_DOMAIN:}
+  upload-dir: user
+
+
+spring:
+  application:
+    name: bilibili-backend
+  data:
+    elasticsearch:
+      # 项目使用 ElasticsearchOperations 懒加载，关闭 Repository 扫描，
+      # 避免 ES 未启动时在 Bean 初始化阶段连接失败导致应用起不来
+      repositories:
+        enabled: false
+  servlet:
+    multipart:
+      # 前端分片默认 10MB，封面最多 5MB；这里放宽并留出 multipart 额外开销
+      max-file-size: 50MB
+      max-request-size: 100MB
+  web:
+    resources:
+      static-locations:
+        - classpath:/static/
+        - classpath:/public/
+        - file:./uploads/
+      add-mappings: true
+  profiles:
+    # 默认使用 H2 内存库，方便零配置启动；
+    # 使用 MySQL 时改为 mysql（或通过 SPRING_PROFILES_ACTIVE=mysql 指定）
+#    active: dev
+    active: mysql
+  rabbitmq:
+    host: localhost
+    port: 5672
+    username: guest
+    password: guest
+    listener:
+      simple:
+        acknowledge-mode: manual
+        concurrency: 1
+        max-concurrency: 1
+        prefetch: 1
+  redis:
+    host: localhost
+    port: 6379
+    password:
+    database: 0
+    timeout: 5000ms
+    lettuce:
+      pool:
+        max-active: 8
+        max-idle: 8
+        min-idle: 0
+  elasticsearch:
+    uris: http://localhost:9200
+
+mybatis-plus:
+  mapper-locations: classpath*:/mapper/**/*.xml
+  type-aliases-package: com.bilibili.backend.entity
+  configuration:
+    # 数据库下划线字段 <-> 实体驼峰属性自动映射
+    map-underscore-to-camel-case: true
+    # 开发期打印 SQL，上线前可移除
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+    db-config:
+      # 雪花 ID，适合后续分库分表演进；如偏好自增可在各模块实体上单独配置
+      id-type: assign_id
+
+
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info

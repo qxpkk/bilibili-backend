@@ -1,0 +1,32 @@
+# 构建产物
+target/
+
+# IDE
+.idea/
+*.iml
+
+# 本地上传的视频/封面/头像（用户数据，不入库）
+uploads/
+*.log
+
+# 临时目录与本机工具缓存
+.tmp/
+
+# 本地环境变量与个人配置（真实密钥只在终端/IDE 环境变量里配置）
+.env
+.env.*
+application-local.yml
+application-prod.yml
+scripts/set-env.ps1
+
+# 证书与私钥
+*.jks
+*.p12
+*.pem
+*.key
+id_rsa*
+id_ed25519*
+
+# 操作系统文件
+.DS_Store
+Thumbs.db
